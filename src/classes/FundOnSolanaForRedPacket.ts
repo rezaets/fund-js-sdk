@@ -15,6 +15,16 @@ class FundOnSolanaForRedPacket {
   async init(provider: any, chainId: string) {
     return new Promise(async (resolve, reject) => {
       try {
+        // chainId is a Solana genesis hash (see SUPPORTEDSOLANACHAINIDS).
+        // Verify the provider is actually connected to that cluster, as
+        // the EVM branch of PrimusFund.init does, so a mainnet provider
+        // cannot be initialized as devnet (or vice versa) and then spend
+        // real funds. If the genesis hash cannot be fetched, the error
+        // propagates and init rejects instead of silently succeeding.
+        const providerChainId = await provider.connection.getGenesisHash();
+        if (providerChainId !== chainId) {
+          return reject(`Please connect to the chain with ID ${chainId} first.`)
+        }
         this.fundContract = getProgram(redPacketIdl, provider);
 
         this.provider = provider;
